@@ -27,6 +27,8 @@ static void hyundai_common_init(uint16_t param) {
   const uint16_t HYUNDAI_PARAM_ALT_LIMITS = 64;  // TODO: shift this down with the rest of the common flags
   const uint16_t HYUNDAI_PARAM_FCEV_GAS = 256;
   const uint16_t HYUNDAI_PARAM_ALT_LIMITS_2 = 512;
+  const uint16_t HYUNDAI_PARAM_RAISED_LIMITS = 1024;
+  const uint16_t HYUNDAI_PARAM_LFAHDA_MFC_8 = 2048;
 
   safety_setup.hyundai_ev_gas_signal = GET_FLAG(param, HYUNDAI_PARAM_EV_GAS);
   safety_setup.hyundai_hybrid_gas_signal = !safety_setup.hyundai_ev_gas_signal && GET_FLAG(param, HYUNDAI_PARAM_HYBRID_GAS);
@@ -35,6 +37,8 @@ static void hyundai_common_init(uint16_t param) {
   safety_setup.hyundai_alt_limits = GET_FLAG(param, HYUNDAI_PARAM_ALT_LIMITS);
   safety_setup.hyundai_fcev_gas_signal = GET_FLAG(param, HYUNDAI_PARAM_FCEV_GAS);
   safety_setup.hyundai_alt_limits_2 = GET_FLAG(param, HYUNDAI_PARAM_ALT_LIMITS_2);
+  safety_setup.hyundai_raised_limits = GET_FLAG(param, HYUNDAI_PARAM_RAISED_LIMITS);
+  safety_setup.hyundai_lfahda_mfc_8 = GET_FLAG(param, HYUNDAI_PARAM_LFAHDA_MFC_8);
 
   safety_setup.hyundai_escc = GET_FLAG(safety_setup.current_safety_param_sp, HYUNDAI_PARAM_SP_ESCC);
   safety_setup.hyundai_longitudinal_main_cruise_toggleable = GET_FLAG(safety_setup.current_safety_param_sp, HYUNDAI_PARAM_SP_LONGITUDINAL_MAIN_CRUISE_TOGGLEABLE);
