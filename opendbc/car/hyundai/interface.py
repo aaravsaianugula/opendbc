@@ -164,6 +164,12 @@ class CarInterface(CarInterfaceBase):
     if candidate == CAR.KIA_OPTIMA_G4_FL:
       ret.steerActuatorDelay = 0.2
 
+    if candidate == CAR.HYUNDAI_ELANTRA_2024:
+      # Conservative integral feedback to close Hyundai ESC hydraulic brake deadband (-1.5 m/s^2),
+      # road grades, and standstill launch drag without oscillating against the 0.5 s actuator delay.
+      ret.longitudinalTuning.kiBP = [0.0, 5.0, 20.0]
+      ret.longitudinalTuning.kiV = [0.30, 0.25, 0.15]
+
     # Dashcam cars are missing a test route, or otherwise need validation
     # TODO: Optima Hybrid 2017 uses a different SCC12 checksum
     if candidate in (CAR.KIA_OPTIMA_H,):

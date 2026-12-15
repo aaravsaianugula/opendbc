@@ -75,7 +75,7 @@ def panda_raised_ceiling():
   # then passes while panda drops every frame opendbc commands above the real ceiling. It
   # fails open in one direction only, which is why the reverse-direction decoy did not expose it.
   pattern = (r"^\s*const\s+TorqueSteeringLimits\s+HYUNDAI_STEERING_LIMITS_RAISED\s*=" +
-             r"\s*HYUNDAI_LIMITS\(\s*(\d+)")
+             r"\s*HYUNDAI_LIMITS_EX\(\s*(\d+)")
   m = re.search(pattern, src.read_text(), re.MULTILINE)
   assert m, f"could not find HYUNDAI_STEERING_LIMITS_RAISED in {src}"
   return int(m.group(1))
@@ -169,7 +169,11 @@ class TestHyundaiFingerprint(unittest.TestCase):
       if CP.flags & HyundaiFlags.RAISED_LIMITS:
         params = CarControllerParams(CP)
         assert params.STEER_MAX == RAISED_STEER_MAX
-        assert params.STEER_MAX <= ceiling,           f"{car_model}: commands {params.STEER_MAX} where panda enforces {ceiling}"
+        assert params.STEER_MAX <= ceiling, \
+          f"{car_model}: commands {params.STEER_MAX} where panda enforces {ceiling}"
+        assert params.STEER_DELTA_UP == 8
+        assert params.STEER_DELTA_DOWN == 10
+        assert params.STEER_DRIVER_ALLOWANCE == 150
 
   def test_the_ceiling_reaches_the_wire(self):
     # Everything above reads source. This one RUNS the car: it builds the real CarInterface,

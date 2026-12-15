@@ -80,7 +80,8 @@ class CarController(CarControllerBase, CcncCarController, EsccCarController, Lea
     EsccCarController.update_escc(self, CS)
     LeadDataCarController.update_lead_data(self, CC_SP)
     MadsCarController.update_mads(self, self.CP, CC, CC_SP, self.frame)
-    if self.frame % 5 == 0:
+    long_step = 2 if (self.car_fingerprint == CAR.HYUNDAI_ELANTRA_2024 and not self.enabled) else 5
+    if self.frame % long_step == 0:
       LongitudinalController.update_longitudinal(self, CC, CS)
 
     actuators = CC.actuators
@@ -110,7 +111,7 @@ class CarController(CarControllerBase, CcncCarController, EsccCarController, Lea
     # *** common hyundai stuff ***
 
     # tester present - w/ no response (keeps relevant ECU disabled)
-    if self.frame % 100 == 0 and not ((self.CP.flags & HyundaiFlags.CANFD_CAMERA_SCC) or self.ESCC.enabled) and \
+    if self.frame % 100 == 0 and not ((self.CP.flags & (HyundaiFlags.CANFD_CAMERA_SCC | HyundaiFlags.CAMERA_SCC)) or self.ESCC.enabled) and \
             self.CP.openpilotLongitudinalControl:
       # for longitudinal control, either radar or ADAS driving ECU
       addr, bus = 0x7d0, self.CAN.ECAN if self.CP.flags & HyundaiFlags.CANFD else 0

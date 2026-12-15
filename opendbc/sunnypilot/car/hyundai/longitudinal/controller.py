@@ -9,7 +9,7 @@ import numpy as np
 from dataclasses import dataclass
 
 from opendbc.car import structs, DT_CTRL
-from opendbc.car.hyundai.values import CarControllerParams
+from opendbc.car.hyundai.values import CAR, CarControllerParams
 from opendbc.sunnypilot.car.hyundai.longitudinal.helpers import get_car_config, jerk_limited_integrator
 from opendbc.sunnypilot.car.hyundai.values import HyundaiFlagsSP
 
@@ -76,8 +76,11 @@ class LongitudinalController:
       self.stopping = True
       return
 
-    # Keep track of time in stopping state (in control cycles)
-    if self.stopping_count > 1 / (DT_CTRL * 5):
+    # Keep track of time in stopping state (in 20 Hz control cycles)
+    if self.CP.carFingerprint == CAR.HYUNDAI_ELANTRA_2024:
+      if self.stopping_count >= 10:
+        self.stopping = True
+    elif self.stopping_count > 1 / (DT_CTRL * 5):
       self.stopping = True
 
     self.stopping_count += 1
@@ -94,9 +97,12 @@ class LongitudinalController:
     """
 
     if long_control_state == LongCtrlState.pid:
-      upper_limit = float(np.interp(velocity, [0.0, 5.0, 20.0], [2.0, 3.0, 2.0]))
+      if self.CP.carFingerprint == CAR.HYUNDAI_ELANTRA_2024:
+        upper_limit = float(np.interp(velocity, [0.0, 5.0, 20.0], [3.5, 3.5, 2.5]))
+      else:
+        upper_limit = float(np.interp(velocity, [0.0, 5.0, 20.0], [2.0, 3.0, 2.0]))
     else:
-      upper_limit = 0.5  # Default for non-PID states
+      upper_limit = 2.0 if self.CP.carFingerprint == CAR.HYUNDAI_ELANTRA_2024 else 0.5
 
     if self.CP_SP.flags & HyundaiFlagsSP.LONG_TUNING_PREDICTIVE:
       lower_limit = float(np.interp(velocity, [0.0, 5.0, 20.0], [5.0, 3.5, 3.0]))
@@ -141,7 +147,10 @@ class LongitudinalController:
 
     # If custom tuning is disabled, use upstream fixed values
     if not self.enabled:
-      jerk_limit = 3.0 if long_control_state == LongCtrlState.pid else 1.0
+      if self.CP.carFingerprint == CAR.HYUNDAI_ELANTRA_2024:
+        jerk_limit = 3.5 if long_control_state == LongCtrlState.pid else 2.0
+      else:
+        jerk_limit = 3.0 if long_control_state == LongCtrlState.pid else 1.0
       self.jerk_upper = jerk_limit
       self.jerk_lower = 5.0
       return
@@ -180,8 +189,9 @@ class LongitudinalController:
 
     # Skip custom processing if tuning is disabled or radar unavailable
     if not self.enabled:
-      self.desired_accel = self.accel_cmd
-      self.actual_accel = self.accel_cmd
+      clipped = float(np.clip(self.accel_cmd, CarControllerParams.ACCEL_MIN, CarControllerParams.ACCEL_MAX))
+      self.desired_accel = clipped
+      self.actual_accel = clipped
       return
 
     # Reset acceleration when control is inactive

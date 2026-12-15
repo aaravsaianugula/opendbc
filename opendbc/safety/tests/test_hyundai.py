@@ -245,8 +245,10 @@ class TestHyundaiSafetyRaisedLimits(TestHyundaiSafety):
   """
   SAFETY_PARAM = HyundaiSafetyFlags.RAISED_LIMITS
 
-  MAX_RATE_UP = 3
-  MAX_RATE_DOWN = 7
+  MAX_RATE_UP = 8
+  MAX_RATE_DOWN = 10
+  MAX_RT_DELTA = 300
+  DRIVER_TORQUE_ALLOWANCE = 150
   MAX_TORQUE_LOOKUP = [0], [512]
 
   # What opendbc commands, restated. Read from CarControllerParams in the tests below as well

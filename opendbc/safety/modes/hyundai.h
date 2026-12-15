@@ -4,12 +4,12 @@
 #include "opendbc/safety/declarations.h"
 #include "opendbc/safety/modes/hyundai_common.h"
 
-#define HYUNDAI_LIMITS(steer, rate_up, rate_down) { \
+#define HYUNDAI_LIMITS_EX(steer, rate_up, rate_down, rt_delta, driver_allowance) { \
   .max_torque = (steer), \
   .max_rate_up = (rate_up), \
   .max_rate_down = (rate_down), \
-  .max_rt_delta = 112, \
-  .driver_torque_allowance = 50, \
+  .max_rt_delta = (rt_delta), \
+  .driver_torque_allowance = (driver_allowance), \
   .driver_torque_multiplier = 2, \
   .type = TorqueDriverLimited, \
    /* the EPS faults when the steering angle is above a certain threshold for too long. to prevent this, */ \
@@ -19,6 +19,9 @@
   .min_valid_request_rt_interval = 810000,  /* 810ms; a ~10% buffer on cutting every 90 frames */ \
   .has_steer_req_tolerance = true, \
 }
+
+#define HYUNDAI_LIMITS(steer, rate_up, rate_down) \
+  HYUNDAI_LIMITS_EX((steer), (rate_up), (rate_down), 112, 50)
 
 static const LongitudinalLimits HYUNDAI_LONG_LIMITS = {
   .max_accel = 200,   // 1/100 m/s2
@@ -231,20 +234,19 @@ static bool hyundai_tx_hook(const CANPacket_t *msg) {
   const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_ALT = HYUNDAI_LIMITS(270, 2, 3);
   const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_ALT_2 = HYUNDAI_LIMITS(170, 2, 3);
   // Flat 512 while opendbc commands a flat 409 (CarControllerParams, car/hyundai/values.py).
-  // panda sits deliberately above the command so that number can move without a reflash --
-  // carrotpilot parity, though its rates are 10/10 and these stay at upstream's 3/7.
+  // CN7 RAISED_LIMITS uses slew 8/10 (max_rt_delta 300 = 8*25*1.5) and driver allowance 150
+  // so low-speed turns ramp 0->409 in 0.51 s without road-load self-throttling; all other
+  // Hyundai platforms stay on HYUNDAI_LIMITS(..., 3, 7) with max_rt_delta 112 and allowance 50.
   //
-  // THE 103 COUNTS IN BETWEEN ARE UNENFORCED, and that is precisely the band this MDPS
+  // THE 103 COUNTS BETWEEN 409 AND 512 ARE UNENFORCED, and that is precisely the band this MDPS
   // refuses: it accepts 409 and trips CF_Mdps_ToiFlt at 410, measured across 19 fault onsets
   // at commanded counts 410-433 against ~1.59M engaged frames at 409 or below with none. So
   // nothing here will stop a regression that commands 450; what holds the line is values.py
   // and the tests around it, which assert the LITERAL 409.
   //
   // car/hyundai/tests/test_hyundai.py reads this ceiling off this line with an ANCHORED regex.
-  // Keep the declaration at the start of a line: an unanchored read takes the first match in
-  // the file, so a stale number in a comment above it would be read instead of the one in
-  // force -- and it fails OPEN, passing while panda drops every frame the car commands.
-  const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_RAISED = HYUNDAI_LIMITS(512, 3, 7);
+  // Keep the declaration at the start of a line with no matching declaration in comments above it.
+  const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_RAISED = HYUNDAI_LIMITS_EX(512, 8, 10, 300, 150);
 
   bool tx = true;
 

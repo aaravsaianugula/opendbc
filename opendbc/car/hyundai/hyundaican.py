@@ -138,16 +138,19 @@ def create_acc_commands(packer, enabled, accel, upper_jerk, idx, lead_data: Lead
   commands = []
 
   def get_scc11_values():
+    # CN7: restore upstream openpilot's close-lead SCC11 signals so Hyundai ABS/ESC/TCU stays in
+    # tight hydraulic tracking mode even on leadless stops (and avoids 0.50 s lead hysteresis).
+    tight_scc11 = CP.carFingerprint == CAR.HYUNDAI_ELANTRA_2024
     return {
       "MainMode_ACC": 1 if main_cruise_enabled else 0,
       "TauGapSet": hud_control.leadDistanceBars,
       "VSetDis": set_speed if enabled else 0,
       "AliveCounterACC": idx % 0x10,
-      "ObjValid": int(lead_data.lead_visible), # close lead makes controls tighter
-      "ACC_ObjStatus": int(lead_data.lead_visible), # close lead makes controls tighter
+      "ObjValid": 1 if tight_scc11 else int(lead_data.lead_visible),  # close lead makes controls tighter
+      "ACC_ObjStatus": 1 if tight_scc11 else int(lead_data.lead_visible),  # close lead makes controls tighter
       "ACC_ObjLatPos": 0,
-      "ACC_ObjRelSpd": lead_data.lead_rel_speed,
-      "ACC_ObjDist": int(lead_data.lead_distance), # close lead makes controls tighter
+      "ACC_ObjRelSpd": 0 if tight_scc11 else lead_data.lead_rel_speed,
+      "ACC_ObjDist": 1 if tight_scc11 else int(lead_data.lead_distance),  # close lead makes controls tighter
     }
 
   def get_scc12_values():
